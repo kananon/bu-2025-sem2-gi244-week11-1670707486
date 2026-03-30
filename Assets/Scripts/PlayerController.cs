@@ -55,11 +55,12 @@ public class PlayerController : MonoBehaviour
         {
             hasPowerUp = true;
             Destroy(other.gameObject);
-            
+
             if (countdownRountine != null)
             {
-                StartCoroutine(PowerUpCountDown());
+                StopCoroutine(countdownRountine);
             }
+
             countdownRountine = StartCoroutine(PowerUpCountDown());
         }
     }
@@ -68,7 +69,7 @@ public class PlayerController : MonoBehaviour
 
     IEnumerator PowerUpCountDown()
     {
-        yield return new WaitForSeconds(10f);
+        yield return new WaitForSeconds(5f);
         hasPowerUp = false;
     }
 }

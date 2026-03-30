@@ -1,90 +1,114 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+
+[System.Serializable]
+public class wave
+{
+    public int totalSpawnEnemies;
+    public int numberOfRandomSpawnPoint;
+    public float delayStart;
+    public float spawnInterval;
+    public int numberOfPowerUp;
+}
 
 public class SpawnManager : MonoBehaviour
 {
+    [Header("Spawn Setup")]
     public Transform[] spawnPoints;
     public GameObject enemyPrefab;
+    public GameObject powerUpPrefab;
 
-    public Rigidbody box;
+    [Header("Wave Setup")]
+    public Wave[] waves;
 
-    private Coroutine goodByeRoutine;
+    private int currentEnemyCount = 0;
 
     void Start()
     {
-        StopCoroutine(SpawnRoutine());
-        InvokeRepeating(nameof(RandomSpawn), 0, 5);
-
-        //StartCoroutine(Hello());
-        //goodByeRoutine = StartCoroutine(Goodbye());
-        //StartCoroutine(MoveBox());
+        StartCoroutine(SpawnWaveRoutine());
     }
 
-    IEnumerator SpawnRoutine()
+    IEnumerator SpawnWaveRoutine()
     {
-        yield return new WaitForSeconds(5);
-        while (true)
+        for (int w = 0; w < waves.Length; w++)
         {
-            RandomSpawn();
-            yield return new WaitForSeconds(3);
+            Wave wave = waves[w];
+
+            Debug.Log("Start Wave " + (w + 1));
+
+           
+            yield return new WaitForSeconds(wave.delayStart);
+
+           
+            List<int> randomIndexes = GetRandomSpawnPoints(wave.numberOfRandomSpawnPoint);
+
+            int spawnCount = 0;
+
+            
+            while (spawnCount < wave.totalSpawnEnemies)
+            {
+                foreach (int index in randomIndexes)
+                {
+                    SpawnEnemy(index);
+                    spawnCount++;
+
+                    if (spawnCount >= wave.totalSpawnEnemies)
+                        break;
+
+                    yield return new WaitForSeconds(wave.spawnInterval);
+                }
+            }
+
+            
+            for (int i = 0; i < wave.numberOfPowerUp; i++)
+            {
+                int randIndex = Random.Range(0, spawnPoints.Length);
+                Instantiate(powerUpPrefab, spawnPoints[randIndex].position, Quaternion.identity);
+            }
+
+            
+            yield return new WaitUntil(() => currentEnemyCount == 0);
+
+            Debug.Log("End Wave " + (w + 1));
+        }
+
+        Debug.Log("All Waves Completed");
+    }
+
+    void SpawnEnemy(int index)
+    {
+        Transform point = spawnPoints[index];
+        GameObject enemy = Instantiate(enemyPrefab, point.position, Quaternion.identity);
+
+        currentEnemyCount++;
+
+        Enemy enemyScript = enemy.GetComponent<Enemy>();
+        if (enemyScript != null)
+        {
+            enemyScript.onDeath += OnEnemyDeath;
         }
     }
 
-    void RandomSpawn()
+    void OnEnemyDeath()
     {
-        var index = Random.Range(0, spawnPoints.Length);
-        var spawnPoint = spawnPoints[index];
-        Instantiate(enemyPrefab, spawnPoint.position,Quaternion.identity);
+        currentEnemyCount--;
     }
 
-    IEnumerator MoveBox()
+    List<int> GetRandomSpawnPoints(int count)
     {
-        box.linearVelocity = 10 * Vector3.up;
-        yield return new WaitForSeconds(3);
-        box.linearVelocity = 10 * Vector3.right;
-        yield return new WaitForSeconds(3);
-        box.linearVelocity = 10 * Vector3.down;
-        yield return new WaitForSeconds(3);
-        box.linearVelocity = 10 * Vector3.left;
+        List<int> result = new List<int>();
+
+        while (result.Count < count)
+        {
+            int rand = Random.Range(0, spawnPoints.Length);
+
+            if (!result.Contains(rand))
+            {
+                result.Add(rand);
+            }
+        }
+
+        return result;
     }
-
-    //private void Update()
-    //{
-    //    if (Time.time > 1)
-    //    {
-    //        if(goodByeRoutine != null)
-    //        {
-    //           StopCoroutine(goodByeRoutine);
-    //       }
-            
-    //   }
-    //}
-
-    //IEnumerator Goodbye()
-    //{
-    //    while (true)
-    //    {
-    //        //yield return new WaitForSeconds(1);
-    //        Debug.Log("Bye" + Time.frameCount + " " + Time.time);
-    //        yield return null;
-
-            //if (Time.time > 5)
-            //{
-              //  yield break;
-            //}
-     //       yield return Hello();
-     //   }
-
-   // IEnumerator Hello()
-   //{
-   //    Debug.Log("Hello" + Time.frameCount);
-   //   Debug.Log("Hello" + Time.frameCount);
-   //   Debug.Log("Hello" + Time.frameCount);
-   //    yield return null;
-   //   Debug.Log("Hello" + Time.frameCount);
-   //     yield return null ;
-   //   Debug.Log("Hello" + Time.frameCount);
-   //    yield return null;
-   //   Debug.Log("Hello" + Time.frameCount);
-   //}
 }
